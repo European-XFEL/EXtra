@@ -16,6 +16,9 @@ from extra.calibration import (
     DSSCConditions,
     JungfrauConditions,
     JUNGFRAUConditions,
+    Gotthard2Conditions,
+    EPix100Conditions,
+    PNCCDConditions,
     LPDConditions,
     SingleConstant,
     DetectorData,
@@ -380,6 +383,60 @@ def test_JUNGFRAU_from_correction_by_run():
 
 def test_JUNGFRAU_name_backwards_compatible():
     assert JungfrauConditions is JUNGFRAUConditions
+
+
+@pytest.mark.vcr
+def test_Gotthard2_constant():
+    cond = Gotthard2Conditions(
+        sensor_bias_voltage=200,
+        acquisition_rate=1.1
+    )
+    gh2_cd = CalibrationData.from_condition(
+        cond,
+        'FXE_XAD_G2XES',
+        event_at='2022-07-10 11:11:11.11111+00:00',
+    )
+    assert gh2_cd.aggregator_names == ['GH201']
+    assert set(gh2_cd) >= {'RelativeGainGotthard2', 'BadPixelsDarkGotthard2',
+                           'OffsetGotthard2', 'NoiseGotthard2', 'LUTGotthard2',
+                           'BadPixelsFFGotthard2'}
+
+
+@pytest.mark.vcr
+def test_ePix100_constant():
+    cond = EPix100Conditions(
+        sensor_bias_voltage=200.0,
+        integration_time=800,
+        sensor_temperature=287.3,
+        in_vacuum=False,
+        source_energy=8.05,
+
+    )
+    epix_cd = CalibrationData.from_condition(
+        cond,
+        'MID_EXP_EPIX-2',
+        event_at='2023-10-09 11:07:48+00:00',
+    )
+    assert epix_cd.aggregator_names == ['EPIX02']
+    assert set(epix_cd) >= {'RelativeGainEPix100', 'BadPixelsDarkEPix100',
+                            'OffsetEPix100', 'NoiseEPix100'}
+
+
+@pytest.mark.vcr
+def test_pnCCD_constant():
+    cond = PNCCDConditions(
+        sensor_bias_voltage=399.8920593261719,
+        sensor_temperature=240.6,
+        integration_time=70,
+        gain_setting=16
+    )
+    pnccd_cd = CalibrationData.from_condition(
+        cond,
+        'SQS_NQS_PNCCD1MP',
+        event_at='2025-11-23T18:17:55+0100',
+    )
+    assert pnccd_cd.aggregator_names == ['PNCCD01']
+    assert set(pnccd_cd) >= {'OffsetCCD', 'NoiseCCD', 'BadPixelsDarkCCD'}
 
 
 def test_format_time(mock_spb_aux_run):

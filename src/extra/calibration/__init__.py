@@ -6,7 +6,8 @@ from .calcat import CalCatAPIError, CalCatAPIClient, get_client, setup_client, \
 from .detector import DetectorData, DetectorModule
 from .conditions import AutoConditionsError, ConditionsBase, AGIPDConditions, \
     LPDConditions, DSSCConditions, JungfrauConditions, JUNGFRAUConditions, \
-    ShimadzuHPVX2Conditions
+    Gotthard2Conditions, GOTTHARD2Conditions, EPix100Conditions, \
+    PNCCDConditions, ShimadzuHPVX2Conditions
 from .constants import SingleConstant, MultiModuleConstant, CalibrationData, \
     NoDimensionLabelsError, lpd_dark_consts_with_fallback
 
@@ -53,6 +54,10 @@ __all__ = [
     "DSSCConditions",
     "JungfrauConditions",
     "JUNGFRAUConditions",
+    "Gotthard2Conditions",
+    "GOTTHARD2Conditions",
+    "EPix100Conditions",
+    "PNCCDConditions",
     "ShimadzuHPVX2Conditions",
     "DetectorData",
     "DetectorModule",
