@@ -17,14 +17,15 @@
     ```
 
 Added:
+- Added [Gotthard2Conditions][extra.calibration.Gotthard2Conditions],
+  [PNCCDConditions][extra.calibration.PNCCDConditions] and
+  [EPix100Conditions][extra.calibration.EPix100Conditions] (!603).
 - [XCCA](applications/xcca.md) Toolbox for the computation of X-ray cross-correlation analysis related quantities.
 - [DetectorData][extra.calibration.DetectorData] can now look up detectors by instrument
   at a specific point in the past, with a `snapshot_at` parameter.
 
 Fixed:
 - [TOFAnalogResponse][extra.applications.TOFAnalogResponse] has improved numerical stability (!538).
-
-Fixed:
 - Fixed negative results from [PulsePattern.pulse_periods][extra.components.pulses.PulsePattern.pulse_periods] in case of
   non-monotonically increasing pulse IDs (!579).
 - Added support in [OpticalLaserDelay][extra.components.OpticalLaserDelay] for changed key names of underlying delay sources (!577).
