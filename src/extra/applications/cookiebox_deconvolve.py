@@ -419,7 +419,10 @@ class TOFAnalogResponse(SerializableMixin):
         peaks = peaks[:2]
         double_peak = np.zeros_like(this_h)
         double_peak[peaks] = this_h[peaks]
-        return double_peak, np.min(peaks)
+        min_peaks = -1
+        if len(peaks) > 0:
+            min_peaks = np.min(peaks)
+        return double_peak, min_peaks
 
     def shift_h(self, data, h_axis):
         """
@@ -496,7 +499,9 @@ class TOFAnalogResponse(SerializableMixin):
                 this_tof_data = -tof.pulse_data(pulse_dim="pulseIndex", parallel=parallel).unstack("pulse")
                 logging.info("Averaging over mono settings ...")
                 for k, e in enumerate(scan.positions):
-                    d = this_tof_data.sel(trainId=scan.positions_train_ids[k])
+                    trainIds = scan.positions_train_ids[k]
+                    trainIds = np.intersect1d(trainIds, this_tof_data.trainId.data)
+                    d = this_tof_data.sel(trainId=trainIds)
                     if self.roi is not None:
                         d = d.isel(sample=self.roi)
                     d = d.mean("trainId").mean("pulseIndex").to_numpy()
@@ -520,6 +525,8 @@ class TOFAnalogResponse(SerializableMixin):
             this_h /= np.amax(this_h)
             if self.deconvolve:
                 this_t, p = self.estimate_truth(this_h)
+                if p < 0:
+                    continue
                 try:
                     h_dec = tv_deconvolution(this_h, np.roll(this_t, -p), Lambda=1, nonneg=False)
                 except np.linalg.LinAlgError:
