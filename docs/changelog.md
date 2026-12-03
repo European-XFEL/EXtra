@@ -37,6 +37,8 @@ Fixed:
 - Added `BadPixelsHvOff` and `BadPixelsManual` condition types to
   [AGIPDConditions][extra.calibration.AGIPDConditions]
 - [AGIPDConditions][extra.calibration.AGIPDConditions] can now be used with `gain_mode=2` or greater and successfully find constants (using gain mode 1).
+- [TOFAnalogResponse][extra.applications.TOFAnalogResponse] ignores data with no peaks and avoids exceptions if Scan train IDs include data out of AdqRawChannel (!616).
+- [CookieboxCalibration][extra.applications.CookieboxCalibration] has fixes in the prominence of peak finding and can handle photolines closer to the Auger-Meitner peak in edge cases. It also avoids exceptions if Scan train IDs include data out of AdqRawChannel (!616).
 
 ## [2026.1.1]
 
