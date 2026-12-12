@@ -1,6 +1,7 @@
 import ast
 from warnings import warn
 
+import numpy as np
 from extra_data import SourceData
 
 from .utils import _isinstance_no_import
@@ -60,6 +61,7 @@ class Scantool:
         active_motors_keys = ["deviceEnv.activeMotors.value", "activeMotors.value"]
 
         # Get scan metadata and list of motors
+        self._run = run
         self._source_name = src
         self._source = run[src]
         self._active = self.source["isMoving"].ndarray().any()
@@ -78,13 +80,30 @@ class Scantool:
             if self._scan_type in ("cscan", "tscan") or (acq_times == acq_times[0]).all():
                 self._acquisition_time = acq_times[0]
 
+        def decode_strings(strings):
+            # Vectors of strings in the RUN section can be padded with empty
+            # strings, like the active motors.
+            strings = [x.decode() if isinstance(x, bytes) else x for x in strings]
+            return [x for x in strings if len(x) > 0]
+
+        # Newer versions store the device names and the properties holding
+        # the positions of the active motors directly.
+        self._motor_position_keys = None
+        if "deviceEnv.activeMotorPositionKeys.value" in values:
+            position_keys = decode_strings(values["deviceEnv.activeMotorPositionKeys.value"])
+            if len(position_keys) == len(self._motors):
+                self._motor_position_keys = dict(zip(self._motors, position_keys))
+
         # The deviceEnv.activeMotors property stores the motor aliases,
         # but we can try to get the actual device names from the
         # actualConfiguration property.
         self._motor_devices = None
         motors_line = [x for x in values["actualConfiguration.value"].split("---") if "Motors:" in x]
         device_names_warning = "Couldn't extract the Karabo device names for the active motors."
-        if len(motors_line) == 1:
+        device_ids = decode_strings(values.get("deviceEnv.activeMotorDeviceIds.value", []))
+        if len(device_ids) == len(self._motors) and len(device_ids) > 0:
+            self._motor_devices = dict(zip(self._motors, device_ids))
+        elif len(motors_line) == 1:
             try:
                 motors_list = motors_line[0].strip().removeprefix("Motors: ")
                 motors_list = [x.split(":")[0] for x in ast.literal_eval(motors_list)]
@@ -102,6 +121,23 @@ class Scantool:
                                          values["scanEnv.startPoints.value"][:n_motors]))
         self._stop_positions = dict(zip(self.motors,
                                         values["scanEnv.stopPoints.value"][:n_motors]))
+
+        # The step size of each motor in step scans. For 1D step scans the
+        # number of steps is shared between the motors, and for mesh scans
+        # each of the two motors has its own. If there are fewer start/stop
+        # points than motors the last one applies to the remaining motors.
+        starts = np.atleast_1d(values["scanEnv.startPoints.value"])
+        stops = np.atleast_1d(values["scanEnv.stopPoints.value"])
+        steps = np.atleast_1d(values["scanEnv.steps.value"])
+        self._step_sizes = {}
+        if self._scan_type in ("ascan", "dscan", "mesh", "dmesh"):
+            is_mesh = self._scan_type in ("mesh", "dmesh")
+            for i, alias in enumerate(self.motors[:2] if is_mesh else self.motors):
+                n_steps = steps[min(i, len(steps) - 1)] if is_mesh else steps[0]
+                distance = abs(stops[min(i, len(stops) - 1)] - starts[min(i, len(starts) - 1)])
+                step_size = float(distance / max(n_steps, 1))
+                if step_size > 0:
+                    self._step_sizes[alias] = step_size
 
     @property
     def source_name(self) -> str:
@@ -154,10 +190,77 @@ class Scantool:
         return self._motor_devices
 
     @property
+    def motor_position_keys(self) -> dict:
+        """A dictionary mapping motor aliases to the property of their device
+        that holds the motor position (e.g. `actualPosition`).
+
+        This is only available for newer versions of the scantool, for older
+        versions this property is `None`.
+        """
+        return self._motor_position_keys
+
+    @property
+    def scanned_motors(self) -> list:
+        """List of aliases of the motors that define the steps of the scan.
+
+        For a 2D (`mesh`/`dmesh`) scan these are the first two motors, with the
+        outer (slow) motor first. For a time scan (`tscan`) there are no
+        scanned motors. For other scans all the motors move together, so the
+        first motor is enough to define the steps.
+        """
+        if self.scan_type == "tscan":
+            return []
+        elif self.scan_type in ("mesh", "dmesh"):
+            return self.motors[:2]
+        else:
+            return self.motors[:1]
+
+    def motor_positions(self, run=None) -> dict:
+        """Get the positions of the motors being moved.
+
+        Args:
+            run (extra_data.DataCollection): The run to get the motor positions
+                from. Defaults to the run the `Scantool` was created from.
+
+        Returns:
+            A dictionary mapping the motor aliases to
+            [KeyData][extra_data.KeyData] objects for their positions.
+        """
+        missing = []
+        if self.motor_devices is None:
+            missing.append("deviceEnv.activeMotorDeviceIds")
+        if self.motor_position_keys is None:
+            missing.append("deviceEnv.activeMotorPositionKeys")
+        if len(missing) > 0:
+            raise RuntimeError(f"Couldn't get the device names or position keys of the motors "
+                               f"{self.motors} from the scantool, {' and '.join(missing)} must "
+                               "have one entry per active motor (they're only saved by newer "
+                               "versions of the scantool)")
+
+        run = self._run if run is None else run
+        positions = {}
+        for alias in self.motors:
+            device, key = self.motor_devices[alias], self.motor_position_keys[alias]
+            if device not in run.control_sources:
+                raise RuntimeError(f"Motor {alias} ({device}) is not in the run")
+            positions[alias] = run[device, key]
+
+        return positions
+
+    @property
     def steps(self) -> dict:
         """A dictionary mapping motor aliases to the number of steps they were
         scanned over."""
         return self._steps
+
+    @property
+    def step_sizes(self) -> dict:
+        """A dictionary mapping motor aliases to the size of their steps.
+
+        This is only defined for step scans with a fixed step size (`ascan`,
+        `dscan`, `mesh` and `dmesh`), for other scan types it's empty.
+        """
+        return self._step_sizes
 
     @property
     def start_positions(self) -> dict:
