@@ -61,7 +61,7 @@ jobs:
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.4.0
         env:
-          CIBW_BUILD: cp31[0123]-*
+          CIBW_BUILD: cp31[1234]-*
           CIBW_SKIP: "*-musllinux_*  pp*"
 
       - name: Upload artifacts
