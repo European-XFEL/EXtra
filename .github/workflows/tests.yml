@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
     - name: Checkout
@@ -61,7 +61,7 @@ jobs:
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.4.0
         env:
-          CIBW_BUILD: cp31[0123]-*
+          CIBW_BUILD: cp31[1234]-*
           CIBW_SKIP: "*-musllinux_*  pp*"
 
       - name: Upload artifacts
