@@ -8,9 +8,6 @@ on:
     types:
       - published
 
-env:
-  PIP_CONSTRAINT: "${{ github.workspace }}/.github/dependabot/constraints.txt"
-
 jobs:
   tests:
 
@@ -37,6 +34,8 @@ jobs:
       # Note that we do an editable install so that coverage can look at the files in src/
       run: |
         python3 -m pip install -e .[gui,test]
+      env:
+        PIP_CONSTRAINT: "${{ github.workspace }}/.github/dependabot/constraints.txt"
 
     - name: Test with pytest
       run: |
