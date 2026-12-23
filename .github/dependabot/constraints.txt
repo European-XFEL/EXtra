@@ -19,7 +19,7 @@ pandas==3.1.2
 Pillow==13.0.0
 pint<=0.26.2
 platformdirs~=4.15.0
-pyparsing==3.3.3
+pyparsing==3.3.4
 python-dateutil==4.0.0
 pytz==2026.6
 pyzmq==27.3.0
