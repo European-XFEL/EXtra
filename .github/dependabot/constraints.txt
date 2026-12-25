@@ -18,7 +18,7 @@ packaging==26.4
 pandas==3.1.2
 Pillow==13.0.0
 pint<=0.26.2
-platformdirs~=4.15.0
+platformdirs~=4.16.0
 pyparsing==3.3.3
 python-dateutil==4.0.0
 pytz==2026.6
